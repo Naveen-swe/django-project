@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 try:
     from dotenv import load_dotenv
@@ -37,6 +38,11 @@ SECRET_KEY = 'django-insecure-z2m#*ew3mf#4lrn!+p&!mpez6bkm9@9^)$@9)#x6m!ebxn$6lc
 DEBUG = True
 
 ALLOWED_HOSTS = ['localhost', '127.0.0.1']
+CSRF_TRUSTED_ORIGINS = [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+]
+JWT_ACCESS_TOKEN_LIFETIME = timedelta(hours=1)
 
 
 # Application definition
@@ -48,6 +54,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'Login',
 ]
 
 MIDDLEWARE = [
@@ -58,6 +65,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'Login.middleware.RequireAuthMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'

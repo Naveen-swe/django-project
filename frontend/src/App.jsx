@@ -1,129 +1,114 @@
-import { useEffect, useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useEffect, useRef, useState } from 'react'
+import AppRoutes from './routes/AppRoutes'
 
-function App() {
-  const [count, setCount] = useState(0)
-  const [backendMessage, setBackendMessage] = useState('Loading...')
+function RequestLoader() {
+  const [loadingCount, setLoadingCount] = useState(0)
+  const navigationTimeoutRef = useRef(null)
+
+  const beginLoading = () => {
+    setLoadingCount((count) => count + 1)
+  }
+
+  const endLoading = () => {
+    setLoadingCount((count) => Math.max(0, count - 1))
+  }
 
   useEffect(() => {
-    fetch('/api/hello/')
-      .then((response) => response.json())
-      .then((data) => setBackendMessage(data.message))
-      .catch(() => setBackendMessage('Unable to reach backend'))
+    const originalFetch = window.fetch.bind(window)
+    let activeRequests = 0
+
+    const shouldTrackRequest = (url) => {
+      if (typeof url !== 'string') {
+        return false
+      }
+
+      return url.includes('/api')
+    }
+
+    window.fetch = async (...args) => {
+      const targetUrl = typeof args[0] === 'string' ? args[0] : args[0]?.url || ''
+      const shouldTrack = shouldTrackRequest(targetUrl)
+
+      if (shouldTrack) {
+        activeRequests += 1
+        beginLoading()
+      }
+
+      try {
+        return await originalFetch(...args)
+      } finally {
+        if (shouldTrack) {
+          activeRequests = Math.max(0, activeRequests - 1)
+          if (activeRequests === 0) {
+            endLoading()
+          }
+        }
+      }
+    }
+
+    const handleAnchorClick = (event) => {
+      const anchor = event.target.closest('a')
+      if (!anchor) {
+        return
+      }
+
+      const href = anchor.getAttribute('href')
+      if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) {
+        return
+      }
+
+      const nextUrl = new URL(href, window.location.href)
+      if (nextUrl.origin !== window.location.origin || (anchor.target && anchor.target !== '_self')) {
+        return
+      }
+
+      if (nextUrl.pathname + nextUrl.search + nextUrl.hash === window.location.pathname + window.location.search + window.location.hash) {
+        return
+      }
+
+      event.preventDefault()
+      beginLoading()
+
+      window.history.pushState({}, '', nextUrl.pathname + nextUrl.search + nextUrl.hash)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+
+      if (navigationTimeoutRef.current) {
+        window.clearTimeout(navigationTimeoutRef.current)
+      }
+
+      navigationTimeoutRef.current = window.setTimeout(() => {
+        endLoading()
+        navigationTimeoutRef.current = null
+      }, 220)
+    }
+
+    document.addEventListener('click', handleAnchorClick)
+
+    return () => {
+      window.fetch = originalFetch
+      document.removeEventListener('click', handleAnchorClick)
+      if (navigationTimeoutRef.current) {
+        window.clearTimeout(navigationTimeoutRef.current)
+      }
+    }
   }, [])
 
+  if (loadingCount === 0) {
+    return null
+  }
+
+  return (
+    <div className="request-loader-overlay" aria-live="polite" aria-busy="true">
+      <div className="request-loader" />
+    </div>
+  )
+}
+
+function App() {
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-          <p className="backend-status">Backend says: {backendMessage}</p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      <RequestLoader />
+      <AppRoutes />
     </>
   )
 }
