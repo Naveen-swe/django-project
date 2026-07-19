@@ -1,60 +1,34 @@
 import { useEffect, useState } from 'react'
+import AppFooter from '../../components/AppFooter/AppFooter'
+import AppHeader from '../../components/AppHeader/AppHeader'
+import { showToast } from '../../utils/toast'
 import './DashboardPage.css'
 
-function DashboardPage() {
+function navigate(path, replace = false) { window.history[replace ? 'replaceState' : 'pushState']({}, '', path); window.dispatchEvent(new PopStateEvent('popstate')) }
+
+function DashboardPage({ profileMode = false }) {
+  const [profile, setProfile] = useState(null)
   const [mobileNumber, setMobileNumber] = useState('')
-  const [message, setMessage] = useState('')
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
 
   useEffect(() => {
-    const storedMobileNumber = sessionStorage.getItem('mobileNumber') || ''
-    setMobileNumber(storedMobileNumber)
-  }, [])
-
-  async function handleLogout() {
-    setIsLoggingOut(true)
-    setMessage('')
-
-    try {
-      const response = await fetch('/api/logout/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      })
+    async function loadProfile() {
+      const response = await fetch('/api/dashboard/')
       const data = await response.json().catch(() => ({}))
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Unable to logout right now.')
-      }
-
-      sessionStorage.removeItem('accessToken')
-      sessionStorage.removeItem('mobileNumber')
-
-      window.history.pushState({}, '', '/login')
-      window.dispatchEvent(new PopStateEvent('popstate'))
-    } catch (error) {
-      setMessage(error.message || 'Unable to logout right now.')
-    } finally {
-      setIsLoggingOut(false)
+      if (!response.ok) return showToast(data.message || 'Unable to load the dashboard.', 'error')
+      setProfile(data.profile); setMobileNumber(data.mobileNumber || '')
+      if (!data.profile && !profileMode) navigate('/userprofile', true)
     }
+    loadProfile().catch(() => showToast('Unable to load the dashboard.', 'error'))
+  }, [profileMode])
+
+  async function logout() {
+    setIsLoggingOut(true)
+    try { await fetch('/api/logout/', { method: 'POST' }); sessionStorage.clear(); navigate('/login') } catch { showToast('Unable to logout right now.', 'error') } finally { setIsLoggingOut(false) }
   }
 
-  return (
-    <main className="dashboard-page">
-      <section className="dashboard-card" aria-labelledby="dashboard-heading">
-        <p className="eyebrow">Dashboard</p>
-        <h1 id="dashboard-heading">Welcome back</h1>
-        <p className="dashboard-copy">
-          You are signed in with mobile number <strong>{mobileNumber || '—'}</strong>.
-        </p>
-
-        {message && <p className="form-message error" role="status">{message}</p>}
-
-        <button className="logout-button" type="button" onClick={handleLogout} disabled={isLoggingOut}>
-          {isLoggingOut ? 'Logging out...' : 'Logout'}
-        </button>
-      </section>
-    </main>
-  )
+  return <div className="app-shell"><AppHeader profile={profile} mobileNumber={mobileNumber} isMenuOpen={isMenuOpen} onOpenMenu={() => setIsMenuOpen(true)} onCloseMenu={() => setIsMenuOpen(false)} onEditProfile={() => navigate('/userprofile')} onLogout={logout} isLoggingOut={isLoggingOut} /><main className="dashboard-page"><section className="dashboard-card dashboard-placeholder"><p className="eyebrow">Dashboard</p><h1>Welcome to NBA Serve</h1><p className="dashboard-copy">Your counter workspace is ready. Use the Menu tab to browse food items and take an order.</p></section></main><AppFooter /></div>
 }
 
 export default DashboardPage

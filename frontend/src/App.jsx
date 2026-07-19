@@ -15,8 +15,6 @@ function RequestLoader() {
 
   useEffect(() => {
     const originalFetch = window.fetch.bind(window)
-    let activeRequests = 0
-
     const shouldTrackRequest = (url) => {
       if (typeof url !== 'string') {
         return false
@@ -30,7 +28,6 @@ function RequestLoader() {
       const shouldTrack = shouldTrackRequest(targetUrl)
 
       if (shouldTrack) {
-        activeRequests += 1
         beginLoading()
       }
 
@@ -38,10 +35,7 @@ function RequestLoader() {
         return await originalFetch(...args)
       } finally {
         if (shouldTrack) {
-          activeRequests = Math.max(0, activeRequests - 1)
-          if (activeRequests === 0) {
-            endLoading()
-          }
+          endLoading()
         }
       }
     }
@@ -105,10 +99,39 @@ function RequestLoader() {
 }
 
 function App() {
+  const [toast, setToast] = useState(null)
+  const [showScrollTop, setShowScrollTop] = useState(false)
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'light')
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('theme', theme)
+  }, [theme])
+
+  useEffect(() => {
+    let timeoutId
+    function handleToast(event) {
+      setToast(event.detail)
+      window.clearTimeout(timeoutId)
+      timeoutId = window.setTimeout(() => setToast(null), 4000)
+    }
+    window.addEventListener('app-toast', handleToast)
+    return () => { window.removeEventListener('app-toast', handleToast); window.clearTimeout(timeoutId) }
+  }, [])
+
+  useEffect(() => {
+    const handleScroll = () => setShowScrollTop(window.scrollY > 280)
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
   return (
     <>
       <RequestLoader />
+      {toast && <div className={`flash-message ${toast.type}`} role="status">{toast.message}</div>}
       <AppRoutes />
+      {showScrollTop && <button className="scroll-to-top" type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Scroll to top">↑</button>}
+      <button className="theme-toggle" type="button" onClick={() => setTheme((current) => current === 'light' ? 'dark' : 'light')} aria-label="Toggle dark mode" title="Toggle dark mode">{theme === 'light' ? '☾' : '☀'}</button>
     </>
   )
 }

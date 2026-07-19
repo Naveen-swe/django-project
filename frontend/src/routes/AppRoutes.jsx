@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
 import DashboardPage from '../pages/DashboardPage/DashboardPage'
 import LoginPage from '../pages/LoginPage/LoginPage'
+import UserProfilePage from '../pages/UserProfilePage/UserProfilePage'
+import MenuPage from '../pages/MenuPage/MenuPage'
 
 const routes = {
   '/': LoginPage,
   '/login': LoginPage,
   '/dashboard': DashboardPage,
+  '/userprofile': UserProfilePage,
+  '/menu': MenuPage,
 }
 
 function getCurrentPath() {
@@ -36,17 +40,13 @@ function AppRoutes() {
     )
   }
 
-  if (path === '/dashboard' && !isAuthenticated) {
+  if ((path === '/dashboard' || path === '/userprofile' || path === '/menu') && !isAuthenticated) {
     window.history.replaceState({}, '', '/login')
     return <LoginPage />
   }
 
   if (isAuthenticated && (path === '/' || path === '/login')) {
     window.history.replaceState({}, '', '/dashboard')
-    return <DashboardPage />
-  }
-
-  if (isAuthenticated && path !== '/dashboard') {
     return <DashboardPage />
   }
 

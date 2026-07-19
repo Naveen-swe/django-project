@@ -1,0 +1,11 @@
+.app-footer {
+  padding: 22px 20px;
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+  text-align: center;
+}
+
+.app-footer span {
+  padding: 0 8px;
+  color: #94a3b8;
+}

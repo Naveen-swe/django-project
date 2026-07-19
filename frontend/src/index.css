@@ -21,6 +21,15 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+:root[data-theme='dark'] {
+  --color-text: #f8fafc;
+  --color-muted: #a8b5c7;
+  --color-surface: #172033;
+  --color-page: #0d1422;
+  --color-border: #2d3a50;
+  --color-primary-soft: #1b3150;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -34,6 +43,39 @@ button,
 input {
   font-family: inherit;
 }
+
+.flash-message {
+  position: fixed;
+  z-index: 10000;
+  top: 88px;
+  right: 20px;
+  max-width: min(360px, calc(100vw - 40px));
+  padding: 14px 18px;
+  border-radius: 8px;
+  border: 1px solid #b7e4c7;
+  background: #ecfdf3;
+  color: #166534;
+  box-shadow: 0 10px 24px rgba(22, 101, 52, .12);
+  font-size: 14px;
+  font-weight: 650;
+  animation: flash-in .2s ease-out;
+}
+
+.flash-message.error { border-color: #fecaca; background: #fef2f2; color: #b42318; box-shadow: 0 10px 24px rgba(180, 35, 24, .1); }
+@keyframes flash-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+.scroll-to-top { position:fixed; right:24px; bottom:24px; z-index:100; display:grid; place-items:center; width:44px; height:44px; border:0; border-radius:50%; background:#d9532f; color:#fff; font-size:24px; font-weight:800; line-height:1; cursor:pointer; box-shadow:0 10px 24px rgba(217,83,47,.3); transition:transform .2s, background .2s; }.scroll-to-top:hover { background:#b94128; transform:translateY(-3px); }
+.theme-toggle { position:fixed; z-index:100; right:24px; bottom:78px; display:grid; place-items:center; width:40px; height:40px; border:1px solid var(--color-border); border-radius:50%; background:var(--color-surface); color:var(--color-text); font-size:20px; cursor:pointer; box-shadow:0 8px 20px rgba(15,23,42,.14); }
+
+:root[data-theme='dark'] .restaurant-login-page { background: #101827; color: #f8fafc; }
+:root[data-theme='dark'] .login-shell { background: #172033; box-shadow: 0 24px 70px rgba(0,0,0,.38); }
+:root[data-theme='dark'] .login-card-wrap { background: #172033; }
+:root[data-theme='dark'] .login-card h2, :root[data-theme='dark'] .login-card label, :root[data-theme='dark'] .restaurant-phone-field input, :root[data-theme='dark'] .restaurant-otp-input { color: #f8fafc; }
+:root[data-theme='dark'] .restaurant-phone-field, :root[data-theme='dark'] .restaurant-otp-input { border-color: #3b4b64; background: #101827; }
+:root[data-theme='dark'] .profile-page { background: #0d1422; }
+:root[data-theme='dark'] .profile-page-card, :root[data-theme='dark'] .profile-image-picker, :root[data-theme='dark'] .menu-card, :root[data-theme='dark'] .menu-category-filter button { background: #172033; }
+:root[data-theme='dark'] .profile-page-card input { border-color: #3b4b64; background: #101827; color: #f8fafc; }
+:root[data-theme='dark'] .menu-item-cards .menu-card, :root[data-theme='dark'] .menu-category-filter button { color: #f8fafc; }
 
 .request-loader-overlay {
   position: fixed;
