@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import AppFooter from '../../components/AppFooter/AppFooter'
 import nbaServeLogo from '../../assets/nba-serve-logo.svg'
 import { showToast } from '../../utils/toast'
@@ -30,8 +30,16 @@ function LoginPage() {
   const [otp, setOtp] = useState('')
   const [isRequestingOtp, setIsRequestingOtp] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [resendSeconds, setResendSeconds] = useState(0)
   const isMobileValid = mobileNumber.length === 10
   const isOtpValid = otp.length === 6
+
+  useEffect(() => {
+    if (resendSeconds <= 0) return undefined
+
+    const timer = window.setTimeout(() => setResendSeconds((seconds) => seconds - 1), 1000)
+    return () => window.clearTimeout(timer)
+  }, [resendSeconds])
 
   async function handleGetOtp() {
     if (mobileNumber.replace(/\D/g, '').length !== 10) {
@@ -42,6 +50,8 @@ function LoginPage() {
     setIsRequestingOtp(true)
     try {
       const data = await postToApi('/getotp/', { mobileNumber })
+      setOtp('')
+      setResendSeconds(data.expiresInSeconds || 30)
       showToast(data.message, 'success')
     } catch (error) {
       showToast(error.message || 'Unable to send the OTP.', 'error')
@@ -104,7 +114,7 @@ function LoginPage() {
                 <span>+91</span>
                 <input id="mobile-number" type="tel" inputMode="numeric" autoComplete="tel" placeholder="98765 43210" value={mobileNumber} onChange={(event) => setMobileNumber(event.target.value.replace(/\D/g, '').slice(0, 10))} required />
               </div>
-              <button className="send-otp-button" type="button" onClick={handleGetOtp} disabled={!isMobileValid || isRequestingOtp}>{isRequestingOtp ? 'Sending code...' : 'Send OTP'}</button>
+              <button className="send-otp-button" type="button" onClick={handleGetOtp} disabled={!isMobileValid || isRequestingOtp || resendSeconds > 0}>{isRequestingOtp ? 'Sending code...' : resendSeconds > 0 ? `Resend OTP in ${resendSeconds}s` : otp ? 'Resend OTP' : 'Send OTP'}</button>
               <div className="otp-field-group">
                 <label htmlFor="otp">One-time password</label>
                 <input id="otp" className="restaurant-otp-input" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength="6" placeholder="Enter 6-digit OTP" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))} required />

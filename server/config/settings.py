@@ -43,6 +43,9 @@ CSRF_TRUSTED_ORIGINS = [
     'http://127.0.0.1:5173',
 ]
 JWT_ACCESS_TOKEN_LIFETIME = timedelta(hours=1)
+OTP_EXPIRY_SECONDS = 30
+MAX_OTP_LOGIN_ATTEMPTS = 3
+LOGIN_LOCK_DURATION = timedelta(hours=24)
 
 
 # Application definition
@@ -59,6 +62,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'config.middleware.RequestLoggingMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -148,3 +152,49 @@ USE_TZ = True
 STATIC_URL = 'static/'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+
+
+
+# Application logs go to both the process output and rotating files in logs/.
+LOG_DIR = BASE_DIR / 'logs'
+LOG_DIR.mkdir(exist_ok=True)
+LOG_LEVEL = os.environ.get('LOG_LEVEL', 'DEBUG' if DEBUG else 'INFO').upper()
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'filters': {
+        'request_id': {'()': 'config.logging.RequestIdFilter'},
+        'sensitive_data': {'()': 'config.logging.SensitiveDataFilter'},
+    },
+    'formatters': {
+        'verbose': {
+            'format': '%(asctime)s %(levelname)s [%(name)s] [request_id=%(request_id)s] %(message)s',
+            'datefmt': '%Y-%m-%dT%H:%M:%S%z',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'level': LOG_LEVEL,
+            'filters': ['request_id', 'sensitive_data'],
+            'formatter': 'verbose',
+        },
+        'application_file': {
+            'class': 'logging.handlers.RotatingFileHandler',
+            'filename': LOG_DIR / 'application.log',
+            'maxBytes': 5 * 1024 * 1024,
+            'backupCount': 5,
+            'encoding': 'utf-8',
+            'level': LOG_LEVEL,
+            'filters': ['request_id', 'sensitive_data'],
+            'formatter': 'verbose',
+        },
+    },
+    'loggers': {
+        'config.requests': {'handlers': ['console', 'application_file'], 'level': LOG_LEVEL, 'propagate': False},
+        'Login': {'handlers': ['console', 'application_file'], 'level': LOG_LEVEL, 'propagate': False},
+        'django.request': {'handlers': ['console', 'application_file'], 'level': 'WARNING', 'propagate': False},
+    },
+}
